@@ -3,6 +3,11 @@
 给 **grandMA2 onPC** 套一层「一看就会」的浏览器操作界面：台灯、灯组、颜色、亮度、时长、延时、快捷效果、
 演出 cue 列表，全在网页里点。后台把这些操作翻译成 MA2 命令行，通过 **Telnet（30000 端口）** 发给控台。
 
+仓库还附带两样用于演出制作流程的东西：
+
+- **台本 → 灯光本 → 灯光文件** 的 AI 提示词与使用文档（`docs/`）
+- **MA2 → Blender 离线预览烘焙工具**（`lightbakery/`）：选一个 `.show.gz` 和一版建模 `.blend`，自动烘焙成带灯光动画（可选大屏 MV、音频）的 Blender 文件
+
 **不改控台里的任何灯具编号、灯组和预设** —— 只在旁边下命令。
 
 ![界面截图](docs/screenshot-console.png)
@@ -91,6 +96,25 @@ Assign "Global" /Telnet="Login Enabled"
 - **效果**：呼吸、心跳、频闪、追逐、波浪、随机、彩虹、轮转；每块右下角 `…` 有实现说明
 - **演出 Cue**：读写控台上推杆 `1.1` 的 sequence，支持 `Go / Time / Follow` 三种触发
 - **临时快照**：只存在浏览器本地，8 格 + 自动存档，不写控台
+- **坏灯补偿**：顶栏按钮；选灯 → 选基准色 → 填 R/G/B 保留比例（如 50/100/0），把补偿后的颜色直接发给选中灯
+
+---
+
+## 文档与工具
+
+| 内容 | 位置 |
+|---|---|
+| 控制台详细手册（安装、每个区块怎么用、cue、常见问题） | [docs/使用说明.md](docs/使用说明.md) |
+| 用 AI 从台本自动生成两份灯光本和 cue 文件：提示词 + 文件/环境要求 + 规则 + 验收 | [docs/灯光本与灯光文件生成-提示词使用文档.md](docs/灯光本与灯光文件生成-提示词使用文档.md) |
+| 台本写作标记规范（人名/灯光/舞台效果/场景/音乐的颜色与写法，供人写台本、给 AI 批量调格式） | [docs/台本写作标记规范.docx](docs/台本写作标记规范.docx) |
+| Blender 离线预览烘焙工具（`.show.gz` + `.blend` → 带动画的 `.blend`，可换 MV / 音频 / 功率标定） | [lightbakery/使用说明.md](lightbakery/使用说明.md) |
+
+### 灯光烘焙工具怎么起步
+
+1. 装好 **Python 3.10+**（安装时勾选 Add to PATH）和 **Blender 4.5+**
+2. 开着 grandMA2 onPC（与控台相同版本），打开 `lightbakery/启动烘焙工具.bat`
+3. 在弹出的界面里选：`.show.gz`、基础建模 `.blend`、可选大屏 MV、可选音频、输出名和保存目录 → **开始烘焙**
+4. 详见 [lightbakery/使用说明.md](lightbakery/使用说明.md)
 
 ---
 
@@ -112,6 +136,9 @@ Assign "Global" /Telnet="Login Enabled"
 
 ```
 better-b101-light/
+├─ README.md
+├─ LICENSE
+├─ package.json
 ├─ server.js            本地服务：Telnet 连接、命令队列、效果引擎、cue 引擎、静态文件
 ├─ config.json          灯具/灯组/颜色/连接参数
 ├─ public/
@@ -119,10 +146,18 @@ better-b101-light/
 │  ├─ style.css
 │  └─ app.js            前端逻辑（选灯、颜色、效果、cue 列表）
 ├─ 启动控制台.bat        一键启动
-└─ docs/
-   ├─ 使用说明.md        详细手册
-   ├─ screenshot-console.png
-   └─ screenshot-3d.png
+├─ docs/
+│  ├─ 使用说明.md        控制台详细手册
+│  ├─ 灯光本与灯光文件生成-提示词使用文档.md
+│  ├─ 台本写作标记规范.docx
+│  ├─ screenshot-console.png
+│  └─ screenshot-3d.png
+└─ lightbakery/          Blender 离线预览烘焙工具
+   ├─ bake_gui.py        界面（tkinter）
+   ├─ ma2_export.py      从控台导出 cue XML
+   ├─ blender_bake.py    Blender 端建动画 / 换 MV / 导音频
+   ├─ 启动烘焙工具.bat
+   └─ 使用说明.md
 ```
 
 ---
@@ -132,6 +167,7 @@ better-b101-light/
 - 这个工具是给「B101 · 新太阳」这套 46 台灯的配置写的，换配接请用「同步」重新读
 - MA2 的 Telnet 是单字节编码，中文写不进控台（cue 名走 XML 导入才支持中文）
 - 用到了 grandMA2 的命令行、XML 导入导出、cue 触发等公开机制，没有修改软件本身
+- 灯光烘焙工具内的「坏灯处理」预设（26–28、39–41 绿灯珠）是 B101 现场专用，其它剧目选「不处理」即可
 
 ## 许可
 

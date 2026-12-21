@@ -1274,6 +1274,46 @@ server.listen(PORT, HOST, () => {
   if (process.env.NO_OPEN !== '1') openBrowser(`http://${HOST === '0.0.0.0' ? '127.0.0.1' : HOST}:${PORT}`);
 });
 
+/* 端口被占用时别只丢一句 EADDRINUSE：先看那上面是不是本控制台 */
+server.on('error', async (err) => {
+  if (err.code !== 'EADDRINUSE') {
+    console.error('\n[启动失败]', err.message);
+    process.exit(1);
+    return;
+  }
+  const url = `http://127.0.0.1:${PORT}`;
+  console.error(`\n[!] 端口 ${PORT} 被占用了。`);
+  const mine = await probeSelf(url);
+  if (mine) {
+    console.error(`    ${url} 上跑的就是本控制台（多半是上一次开的还没关），直接给你打开浏览器。`);
+    if (process.env.NO_OPEN !== '1') openBrowser(url);
+    process.exit(0);
+    return;
+  }
+  console.error(`    ${url} 上不是本程序。占用端口的进程：`);
+  try {
+    const out = require('child_process').execSync(`netstat -ano | findstr :${PORT}`, { encoding: 'utf8' });
+    for (const line of out.trim().split(/\r?\n/).slice(0, 6)) console.error('    ' + line.trim());
+  } catch (_) { /* 没有 netstat 就跳过 */ }
+  console.error(`    处理办法：关掉占着 ${PORT} 的那个程序；或在 config.json 里把 server.port 改成别的端口。`);
+  process.exit(2);
+});
+
+/** 探测某个地址上跑的是不是本控制台（靠 /api/status 的字段特征） */
+async function probeSelf(url) {
+  try {
+    const ac = new AbortController();
+    const t = setTimeout(() => ac.abort(), 1500);
+    const r = await fetch(`${url}/api/status`, { signal: ac.signal });
+    clearTimeout(t);
+    if (!r.ok) return false;
+    const j = await r.json();
+    return !!(j && typeof j === 'object' && 'connected' in j && 'backlog' in j);
+  } catch (_) {
+    return false;
+  }
+}
+
 /** 服务起来之后再开浏览器，免得手快打开是「无法访问」 */
 function openBrowser(url) {
   try {
